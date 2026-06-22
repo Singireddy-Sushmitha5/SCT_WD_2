@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stopwatch · Lap Timer with Resume</title>
+  
+  <style>
+    /* ========================================
+       STOPWATCH APPLICATION STYLES
+       ======================================== */
+
+    /* ----- Reset & Base ----- */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      padding: 1.5rem;
+      margin: 0;
+    }
+
+    /* ----- Container ----- */
+    .container {
+      width: 100%;
+      max-width: 620px;
+    }
+
+    /* ----- Card ----- */
+    .stopwatch-card {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 3.5rem;
+      padding: 2.5rem 2rem 1.8rem;
+      box-shadow: 
+        0 30px 60px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      transition: all 0.3s ease;
+    }
+
+    /* ----- Heading ----- */
+    .app-heading {
+      text-align: center;
+      margin-bottom: 1.8rem;
+      color: #e2e8f0;
+    }
+
+    .app-heading h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      background: linear-gradient(135deg, #60a5fa, #a78bfa, #34d399);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: none;
+    }
+
+    .app-heading .subtitle {
+      font-size: 0.8rem;
+      color: #64748b;
+      margin-top: 0.2rem;
+      letter-spacing: 2px;
+      font-weight: 400;
+    }
+
+    /* ----- Display Section ----- */
+    .display-section {
+      background: #0b1120;
+      border-radius: 2.8rem;
+      padding: 1.8rem 1.2rem;
+      margin-bottom: 2.2rem;
+      box-shadow: 
+        inset 0 8px 16px rgba(0, 0, 0, 0.6),
+        0 2px 0 rgba(255, 255, 255, 0.02);
+    }
+
+    .time-display {
+      font-size: 4.5rem;
+      font-weight: 600;
+      letter-spacing: 3px;
+      text-align: center;
+      color: #e2e8f0;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 20px rgba(59, 130, 246, 0.08);
+      line-height: 1.2;
+    }
+
+    .time-display span {
+      display: inline-block;
+      min-width: 3.8rem;
+    }
+
+    .time-display .separator {
+      min-width: 0.5rem;
+      color: #475569;
+    }
+
+    .time-display .milliseconds {
+      font-size: 2.6rem;
+      color: #94a3b8;
+      min-width: 2.8rem;
+    }
+
+    /* ----- Controls Section ----- */
+    .controls-section {
+      margin-bottom: 2.2rem;
+    }
+
+    .button-group {
+      display: flex;
+      justify-content: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    /* ----- Buttons ----- */
+    .btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 0.8rem 1.2rem;
+      border-radius: 60px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      font-family: inherit;
+      color: #e2e8f0;
+      cursor: pointer;
+      transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+      backdrop-filter: blur(4px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      flex: 1 0 auto;
+      min-width: 70px;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .btn:active {
+      transform: scale(0.94);
+    }
+
+    .btn .btn-icon {
+      font-size: 1.1rem;
+      line-height: 1;
+    }
+
+    /* Primary (Start) */
+    .btn-primary {
+      background: #3b82f6;
+      border-color: #60a5fa;
+      color: white;
+      box-shadow: 0 6px 20px rgba(59, 130, 246, 0.3);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #2563eb;
+      border-color: #93bbfc;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px rgba(59, 130, 246, 0.4);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* Success (Resume) */
+    .btn-success {
+      background: #22c55e;
+      border-color: #4ade80;
+      color: white;
+      box-shadow: 0 6px 20px rgba(34, 197, 94, 0.25);
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #16a34a;
+      border-color: #86efac;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px rgba(34, 197, 94, 0.35);
+    }
+
+    .btn-success:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Info (Lap) */
+    .btn-info {
+      background: #8b5cf6;
+      border-color: #a78bfa;
+      color: white;
+      box-shadow: 0 6px 20px rgba(139, 92, 246, 0.25);
+    }
+
+    .btn-info:hover {
+      background: #7c3aed;
+      border-color: #c4b5fd;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px rgba(139, 92, 246, 0.35);
+    }
+
+    /* Warning (Pause) */
+    .btn-warning {
+      background: #eab308;
+      border-color: #facc15;
+      color: #0f172a;
+      box-shadow: 0 6px 20px rgba(234, 179, 8, 0.2);
+    }
+
+    .btn-warning:hover:not(:disabled) {
+      background: #d97706;
+      border-color: #fde047;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px rgba(234, 179, 8, 0.3);
+    }
+
+    .btn-warning:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Outline (Reset) */
+    .btn-outline {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #cbd5e1;
+    }
+
+    .btn-outline:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.3);
+      transform: translateY(-2px);
+    }
+
+    /* ----- Laps Section ----- */
+    .laps-section {
+      margin-top: 0.5rem;
+    }
+
+    .laps-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 0.6rem 0.4rem 0.4rem;
+      color: #94a3b8;
+      font-size: 0.85rem;
+      letter-spacing: 0.4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      margin-bottom: 0.6rem;
+    }
+
+    .laps-title {
+      font-weight: 500;
+    }
+
+    .laps-count {
+      background: rgba(255, 255, 255, 0.06);
+      padding: 0.15rem 0.7rem;
+      border-radius: 30px;
+      font-weight: 600;
+      font-size: 0.8rem;
+      color: #e2e8f0;
+    }
+
+    /* ----- Lap List ----- */
+    .laps-list {
+      max-height: 200px;
+      overflow-y: auto;
+      padding-right: 0.2rem;
+      border-radius: 1rem;
+      scrollbar-width: thin;
+      scrollbar-color: #334155 transparent;
+    }
+
+    .laps-list::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .laps-list::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .laps-list::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 20px;
+    }
+
+    .laps-list::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Lap Item */
+    .lap-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.6rem 0.5rem;
+      border-radius: 0.8rem;
+      background: rgba(255, 255, 255, 0.02);
+      margin-bottom: 0.15rem;
+      color: #e2e8f0;
+      font-variant-numeric: tabular-nums;
+      transition: background 0.15s ease;
+      animation: slideIn 0.25s ease;
+    }
+
+    .lap-item:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .lap-item .lap-label {
+      color: #94a3b8;
+      font-weight: 400;
+      font-size: 0.9rem;
+    }
+
+    .lap-item .lap-time {
+      font-weight: 500;
+      color: #f1f5f9;
+      letter-spacing: 0.3px;
+      font-size: 0.95rem;
+    }
+
+    .lap-item .lap-delta {
+      font-size: 0.7rem;
+      color: #64748b;
+      margin-left: 0.6rem;
+      font-weight: 400;
+    }
+
+    .lap-item .lap-delta.positive {
+      color: #22c55e;
+    }
+
+    .lap-item .lap-delta.negative {
+      color: #ef4444;
+    }
+
+    .lap-item.best-lap {
+      background: rgba(34, 197, 94, 0.06);
+      border: 1px solid rgba(34, 197, 94, 0.08);
+    }
+
+    .lap-item.best-lap .lap-label::after {
+      content: ' ★';
+      color: #eab308;
+    }
+
+    /* Empty State */
+    .empty-lap {
+      text-align: center;
+      color: #475569;
+      padding: 1.8rem 0.5rem;
+      font-size: 0.9rem;
+      font-style: italic;
+      letter-spacing: 0.2px;
+    }
+
+    /* ----- Keyboard Shortcuts Hint ----- */
+    .shortcuts-hint {
+      margin-top: 1.8rem;
+      padding-top: 1.2rem;
+      text-align: center;
+      font-size: 0.7rem;
+      color: #475569;
+      border-top: 1px solid rgba(255, 255, 255, 0.04);
+      letter-spacing: 0.3px;
+    }
+
+    .shortcuts-hint kbd {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 0.1rem 0.6rem;
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 0.65rem;
+      font-weight: 500;
+      color: #94a3b8;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      margin: 0 0.1rem;
+    }
+
+    /* ----- Animations ----- */
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ----- Responsive Design ----- */
+    @media (max-width: 520px) {
+      .stopwatch-card {
+        padding: 1.8rem 1.2rem 1.5rem;
+        border-radius: 2.5rem;
+      }
+
+      .app-heading h1 {
+        font-size: 1.4rem;
+      }
+
+      .time-display {
+        font-size: 3.2rem;
+        letter-spacing: 2px;
+      }
+
+      .time-display span {
+        min-width: 2.6rem;
+      }
+
+      .time-display .milliseconds {
+        font-size: 1.8rem;
+        min-width: 2rem;
+      }
+
+      .btn {
+        padding: 0.6rem 0.8rem;
+        font-size: 0.8rem;
+        min-width: 55px;
+        flex: 1 1 auto;
+      }
+
+      .button-group {
+        gap: 0.4rem;
+      }
+
+      .display-section {
+        padding: 1.2rem 0.8rem;
+      }
+
+      .shortcuts-hint {
+        font-size: 0.6rem;
+      }
+    }
+
+    @media (max-width: 400px) {
+      .app-heading h1 {
+        font-size: 1.2rem;
+      }
+
+      .time-display {
+        font-size: 2.6rem;
+      }
+
+      .time-display .milliseconds {
+        font-size: 1.5rem;
+      }
+
+      .btn {
+        font-size: 0.65rem;
+        padding: 0.4rem 0.5rem;
+        min-width: 45px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="stopwatch-card">
+      
+      <!-- App Heading -->
+      <div class="app-heading">
+        <h1>⏱️ Precision Stopwatch</h1>
+        <div class="subtitle">Measure Time with Accuracy</div>
+      </div>
+
+      <!-- Time Display -->
+      <section class="display-section" aria-label="Stopwatch display">
+        <div class="time-display" id="timeDisplay">
+          <span id="minutes">00</span>
+          <span class="separator">:</span>
+          <span id="seconds">00</span>
+          <span class="separator">.</span>
+          <span id="milliseconds" class="milliseconds">00</span>
+        </div>
+      </section>
+
+      <!-- Controls -->
+      <section class="controls-section" aria-label="Stopwatch controls">
+        <div class="button-group">
+          <button class="btn btn-primary" id="startBtn" aria-label="Start stopwatch">
+            <span class="btn-icon">▶</span> Start
+          </button>
+          <button class="btn btn-success" id="resumeBtn" aria-label="Resume stopwatch" disabled>
+            <span class="btn-icon">▶</span> Resume
+          </button>
+          <button class="btn btn-warning" id="pauseBtn" aria-label="Pause stopwatch" disabled>
+            <span class="btn-icon">⏸</span> Pause
+          </button>
+          <button class="btn btn-outline" id="resetBtn" aria-label="Reset stopwatch">
+            <span class="btn-icon">↺</span> Reset
+          </button>
+          <button class="btn btn-info" id="lapBtn" aria-label="Record lap">
+            <span class="btn-icon">⏱</span> Lap
+          </button>
+        </div>
+      </section>
+
+      <!-- Lap History -->
+      <section class="laps-section" aria-label="Lap history">
+        <div class="laps-header">
+          <span class="laps-title">🏁 Laps</span>
+          <span class="laps-count" id="lapCount">0</span>
+        </div>
+        <div class="laps-list" id="lapList" role="list">
+          <div class="empty-lap" role="listitem">— No laps recorded —</div>
+        </div>
+      </section>
+
+      <!-- Keyboard Shortcuts Hint -->
+      <footer class="shortcuts-hint">
+        <kbd>Space</kbd> Start/Pause · <kbd>Enter</kbd> Resume · <kbd>R</kbd> Reset · <kbd>L</kbd> Lap
+      </footer>
+    </div>
+  </main>
+
+  <script>
+    /* ========================================
+       STOPWATCH APPLICATION - WITH RESUME BUTTON
+       ======================================== */
+
+    (function() {
+      'use strict';
+
+      // ==========================================
+      // 1. DOM References
+      // ==========================================
+      const DOM = {
+        minutes: document.getElementById('minutes'),
+        seconds: document.getElementById('seconds'),
+        milliseconds: document.getElementById('milliseconds'),
+        startBtn: document.getElementById('startBtn'),
+        resumeBtn: document.getElementById('resumeBtn'),
+        pauseBtn: document.getElementById('pauseBtn'),
+        resetBtn: document.getElementById('resetBtn'),
+        lapBtn: document.getElementById('lapBtn'),
+        lapList: document.getElementById('lapList'),
+        lapCount: document.getElementById('lapCount'),
+      };
+
+      // ==========================================
+      // 2. Application State
+      // ==========================================
+      const State = {
+        startTime: 0,
+        elapsedMs: 0,
+        running: false,
+        paused: false,
+        timerId: null,
+        lapCounter: 0,
+        lastLapTime: 0,
+        lapTimes: [],
+      };
+
+      // ==========================================
+      // 3. Utility Functions
+      // ==========================================
+
+      function formatTime(ms) {
+        const safeMs = Math.max(0, ms);
+        const totalSeconds = Math.floor(safeMs / 1000);
+        const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+        const seconds = String(totalSeconds % 60).padStart(2, '0');
+        const centiseconds = String(Math.floor((safeMs % 1000) / 10)).padStart(2, '0');
+        return { minutes, seconds, centiseconds };
+      }
+
+      function updateDisplay(ms) {
+        const { minutes, seconds, centiseconds } = formatTime(ms);
+        DOM.minutes.textContent = minutes;
+        DOM.seconds.textContent = seconds;
+        DOM.milliseconds.textContent = centiseconds;
+      }
+
+      function refreshDisplay() {
+        const currentTime = State.running 
+          ? Date.now() - State.startTime + State.elapsedMs 
+          : State.elapsedMs;
+        updateDisplay(currentTime);
+      }
+
+      function getCurrentTotal() {
+        return State.running 
+          ? Date.now() - State.startTime + State.elapsedMs 
+          : State.elapsedMs;
+      }
+
+      function updateButtons() {
+        // Start: enabled only when not running and not paused
+        DOM.startBtn.disabled = State.running || State.paused;
+        
+        // Resume: enabled only when paused
+        DOM.resumeBtn.disabled = !State.paused;
+        
+        // Pause: enabled only when running
+        DOM.pauseBtn.disabled = !State.running;
+        
+        // Reset: always enabled
+        DOM.resetBtn.disabled = false;
+        
+        // Lap: enabled only when running
+        DOM.lapBtn.disabled = !State.running;
+      }
+
+      // ==========================================
+      // 4. Lap Management
+      // ==========================================
+
+      function renderLaps() {
+        const items = DOM.lapList.querySelectorAll('.lap-item');
+        DOM.lapCount.textContent = State.lapCounter;
+
+        if (items.length === 0) {
+          const empty = DOM.lapList.querySelector('.empty-lap');
+          if (!empty) {
+            const div = document.createElement('div');
+            div.className = 'empty-lap';
+            div.textContent = '— No laps recorded —';
+            DOM.lapList.appendChild(div);
+          }
+          return;
+        }
+
+        const emptyMsg = DOM.lapList.querySelector('.empty-lap');
+        if (emptyMsg) emptyMsg.remove();
+      }
+
+      function recordLap() {
+        if (!State.running) return;
+
+        const currentTotal = getCurrentTotal();
+        const lapDuration = currentTotal - State.lastLapTime;
+        if (lapDuration < 0) return;
+
+        State.lapCounter++;
+        State.lapTimes.push(lapDuration);
+
+        const { minutes, seconds, centiseconds } = formatTime(lapDuration);
+        const lapTimeStr = `${minutes}:${seconds}.${centiseconds}`;
+
+        // Calculate delta from previous lap
+        let deltaStr = '';
+        let deltaClass = '';
+        if (State.lapTimes.length > 1) {
+          const prevLap = State.lapTimes[State.lapTimes.length - 2];
+          const delta = lapDuration - prevLap;
+          const deltaAbs = Math.abs(delta);
+          const { minutes: dMin, seconds: dSec, centiseconds: dCen } = formatTime(deltaAbs);
+          const sign = delta < 0 ? '-' : '+';
+          deltaStr = `${sign}${dMin}:${dSec}.${dCen}`;
+          deltaClass = delta < 0 ? 'positive' : 'negative';
+        }
+
+        // Find best lap
+        const bestLap = Math.min(...State.lapTimes);
+        const isBest = lapDuration === bestLap && State.lapTimes.length > 1;
+
+        const lapItem = document.createElement('div');
+        lapItem.className = `lap-item${isBest ? ' best-lap' : ''}`;
+        lapItem.setAttribute('role', 'listitem');
+        lapItem.innerHTML = `
+          <span class="lap-label">Lap ${State.lapCounter}</span>
+          <span>
+            <span class="lap-time">${lapTimeStr}</span>
+            ${deltaStr ? `<span class="lap-delta ${deltaClass}">${deltaStr}</span>` : ''}
+          </span>
+        `;
+
+        const empty = DOM.lapList.querySelector('.empty-lap');
+        if (empty) empty.remove();
+
+        DOM.lapList.prepend(lapItem);
+        State.lastLapTime = currentTotal;
+        DOM.lapCount.textContent = State.lapCounter;
+      }
+
+      // ==========================================
+      // 5. Timer Controls
+      // ==========================================
+
+      function startTimer() {
+        if (State.running || State.paused) return;
+
+        State.running = true;
+        State.paused = false;
+        State.startTime = Date.now();
+
+        if (State.timerId) clearInterval(State.timerId);
+        State.timerId = setInterval(refreshDisplay, 20);
+
+        updateButtons();
+      }
+
+      function resumeTimer() {
+        if (!State.paused) return;
+
+        State.running = true;
+        State.paused = false;
+        State.startTime = Date.now();
+
+        if (State.timerId) clearInterval(State.timerId);
+        State.timerId = setInterval(refreshDisplay, 20);
+
+        updateButtons();
+      }
+
+      function pauseTimer() {
+        if (!State.running) return;
+
+        State.elapsedMs += Date.now() - State.startTime;
+        State.running = false;
+        State.paused = true;
+
+        if (State.timerId) {
+          clearInterval(State.timerId);
+          State.timerId = null;
+        }
+
+        updateDisplay(State.elapsedMs);
+        updateButtons();
+      }
+
+      function resetTimer() {
+        if (State.timerId) {
+          clearInterval(State.timerId);
+          State.timerId = null;
+        }
+
+        State.running = false;
+        State.paused = false;
+        State.elapsedMs = 0;
+        State.startTime = 0;
+        State.lastLapTime = 0;
+        State.lapCounter = 0;
+        State.lapTimes = [];
+
+        updateDisplay(0);
+
+        while (DOM.lapList.firstChild) {
+          DOM.lapList.removeChild(DOM.lapList.firstChild);
+        }
+
+        const empty = document.createElement('div');
+        empty.className = 'empty-lap';
+        empty.textContent = '— No laps recorded —';
+        DOM.lapList.appendChild(empty);
+
+        DOM.lapCount.textContent = '0';
+        updateButtons();
+      }
+
+      // ==========================================
+      // 6. Event Binding
+      // ==========================================
+
+      function bindEvents() {
+        DOM.startBtn.addEventListener('click', startTimer);
+        DOM.resumeBtn.addEventListener('click', resumeTimer);
+        DOM.pauseBtn.addEventListener('click', pauseTimer);
+        DOM.resetBtn.addEventListener('click', resetTimer);
+        DOM.lapBtn.addEventListener('click', recordLap);
+      }
+
+      // ==========================================
+      // 7. Keyboard Shortcuts
+      // ==========================================
+
+      function bindKeyboardShortcuts() {
+        document.addEventListener('keydown', function(event) {
+          // Space: Start / Pause
+          if (event.key === ' ' || event.key === 'Space') {
+            event.preventDefault();
+            if (State.running) {
+              pauseTimer();
+            } else if (State.paused) {
+              resumeTimer();
+            } else {
+              startTimer();
+            }
+          }
+          
+          // Enter: Resume (when paused)
+          else if (event.key === 'Enter') {
+            if (State.paused) {
+              event.preventDefault();
+              resumeTimer();
+            }
+          }
+          
+          // R: Reset
+          else if (event.key === 'r' || event.key === 'R') {
+            resetTimer();
+          }
+          
+          // L: Lap
+          else if (event.key === 'l' || event.key === 'L') {
+            recordLap();
+          }
+        });
+      }
+
+      // ==========================================
+      // 8. Initialization
+      // ==========================================
+
+      function init() {
+        updateDisplay(0);
+        updateButtons();
+        bindEvents();
+        bindKeyboardShortcuts();
+        renderLaps();
+
+        console.log('⏱️ Stopwatch initialized with Resume button');
+        console.log('⌨️  Shortcuts: Space (start/pause), Enter (resume), R (reset), L (lap)');
+      }
+
+      // ==========================================
+      // 9. Start the Application
+      // ==========================================
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+
+    })();
+  </script>
+</body>
+</html>
